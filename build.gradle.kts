@@ -2,7 +2,7 @@ import de.undercouch.gradle.tasks.download.Download
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
-    kotlin("jvm") version "2.4.21"
+    kotlin("jvm") version "2.5.0"
     id("java-gradle-plugin")
     id("com.gradle.plugin-publish") version "2.2.1"
     id("de.undercouch.download") version "5.7.0"
