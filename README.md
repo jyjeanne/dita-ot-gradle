@@ -240,7 +240,7 @@ tasks.register('installMyPlugin', com.github.jyjeanne.DitaOtInstallPluginTask) {
 // Test Your Plugin
 // ============================================================================
 
-tasks.register('testMyPlugin', com.github.jyjeanne.DitaOtTask) {
+tasks.register('transform', com.github.jyjeanne.DitaOtTask) {
     description = 'Test custom plugin transformation'
     group = 'Plugin Development'
 
@@ -263,7 +263,7 @@ tasks.register('testMyPlugin', com.github.jyjeanne.DitaOtTask) {
 task dev {
     description = 'Quick development cycle: install plugin and test'
     group = 'Plugin Development'
-    dependsOn testMyPlugin
+    dependsOn transform
 }
 
 // Run with: ./gradlew dev --continuous
@@ -1022,6 +1022,7 @@ Windows "long path support" and `\\?\` paths do not help here: they do not raise
 | [Best Practices](docs/BEST_PRACTICES.md) | Performance and CI/CD tips |
 | [Architecture](docs/ARCHITECTURE.md) | Plugin internals explained |
 | [Roadmap](docs/ROADMAP.md) | Planned features and improvements |
+| [llms.txt](llms.txt) | Index of this documentation for AI assistants and LLM tools ([llmstxt.org](https://llmstxt.org/) format) |
 
 ---
 

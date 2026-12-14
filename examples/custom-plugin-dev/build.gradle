@@ -16,7 +16,12 @@
  * No external plugins required! Everything is built-in.
  */
 
+import java.security.MessageDigest
+import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.provider.Property
+
 plugins {
+    id 'base'  // provides the check and assemble lifecycle tasks
     id 'io.github.jyjeanne.dita-ot-gradle' version '2.8.8'
 }
 
@@ -25,12 +30,58 @@ plugins {
 // ============================================================================
 
 def ditaOtVersion = project.findProperty('ditaOtVersion') ?: '4.4.2'
-def ditaOtDir = layout.buildDirectory.dir("dita-ot/dita-ot-${ditaOtVersion}")
+// Named ditaOtHome, not ditaOtDir: inside a task block, ditaOtDir is the task's own
+// property, so a script variable with that name would capture the assignment by mistake.
+def ditaOtHome = layout.buildDirectory.dir("dita-ot/dita-ot-${ditaOtVersion}")
 def myPluginDir = file('src/my-custom-plugin')
 
 logger.lifecycle("Custom Plugin Development Configuration:")
 logger.lifecycle("  DITA-OT Version: ${ditaOtVersion}")
 logger.lifecycle("  Plugin Source: ${myPluginDir.absolutePath}")
+
+// ============================================================================
+// Custom task types: release checks, written like the built-in task types
+// ============================================================================
+
+/**
+ * Checks that plugin.xml declares the same version as the build.
+ */
+abstract class VerifyPluginVersionTask extends DefaultTask {
+    @InputFile
+    abstract RegularFileProperty getDescriptor()
+
+    @Input
+    abstract Property<String> getExpectedVersion()
+
+    @TaskAction
+    void verify() {
+        def matcher = (descriptor.get().asFile.text =~ /<feature extension="package\.version" value="([^"]+)"/)
+        def declared = matcher.find() ? matcher.group(1) : null
+        if (declared != expectedVersion.get()) {
+            throw new GradleException("plugin.xml declares version ${declared}, the build declares ${expectedVersion.get()}")
+        }
+        logger.lifecycle("plugin.xml declares version ${expectedVersion.get()}, as the build does")
+    }
+}
+
+/**
+ * Writes the SHA-256 checksum of the plugin ZIP file.
+ */
+abstract class ChecksumPluginTask extends DefaultTask {
+    @InputFile
+    abstract RegularFileProperty getZipFile()
+
+    @OutputFile
+    abstract RegularFileProperty getChecksumFile()
+
+    @TaskAction
+    void checksum() {
+        def digest = MessageDigest.getInstance('SHA-256').digest(zipFile.get().asFile.bytes)
+        def hex = digest.collect { String.format('%02x', it & 0xff) }.join('')
+        checksumFile.get().asFile.text = hex + '\n'
+        logger.lifecycle("SHA-256: ${hex}")
+    }
+}
 
 // ============================================================================
 // Task: Download DITA-OT (built-in)
@@ -53,12 +104,37 @@ task downloadDitaOt(type: com.github.jyjeanne.DitaOtDownloadTask) {
 // Task: Install Custom Plugin (built-in)
 // ============================================================================
 
-task installMyPlugin(type: com.github.jyjeanne.DitaOtInstallPluginTask, dependsOn: downloadDitaOt) {
+// Package the plugin as a ZIP file, as users receive it: DITA-OT installs ZIP files.
+task packagePlugin(type: Zip) {
+    description = 'Package the custom plugin as a ZIP file'
+    group = 'Plugin Development'
+
+    archiveFileName = 'my-custom-plugin.zip'
+    destinationDirectory = layout.buildDirectory.dir('plugin')
+    from myPluginDir
+}
+
+task verifyPluginVersion(type: VerifyPluginVersionTask) {
+    description = 'Check that plugin.xml declares the project version'
+    group = 'verification'
+    descriptor.set(layout.projectDirectory.file('src/my-custom-plugin/plugin.xml'))
+    expectedVersion.set(project.version.toString())
+}
+
+task checksumPlugin(type: ChecksumPluginTask) {
+    description = 'Write the SHA-256 checksum of the plugin ZIP file'
+    group = 'dita'
+    dependsOn packagePlugin
+    zipFile.set(layout.buildDirectory.file('plugin/my-custom-plugin.zip'))
+    checksumFile.set(layout.buildDirectory.file('plugin/my-custom-plugin.zip.sha256'))
+}
+
+task installMyPlugin(type: com.github.jyjeanne.DitaOtInstallPluginTask, dependsOn: [downloadDitaOt, packagePlugin]) {
     description = 'Install custom plugin into DITA-OT'
     group = 'Plugin Development'
 
-    ditaOtDir = layout.buildDirectory.dir("dita-ot/dita-ot-${ditaOtVersion}")
-    plugins = [myPluginDir.absolutePath]
+    ditaOtDir.set(ditaOtHome)
+    plugins = [layout.buildDirectory.file('plugin/my-custom-plugin.zip').get().asFile.absolutePath]
 
     // Force reinstall if plugin source changed
     force = true
@@ -66,14 +142,15 @@ task installMyPlugin(type: com.github.jyjeanne.DitaOtInstallPluginTask, dependsO
 }
 
 // ============================================================================
-// Task: Test Plugin Transformation
+// Task: Transform test content with the plugin
 // ============================================================================
 
-task testMyPlugin(type: com.github.jyjeanne.DitaOtTask, dependsOn: installMyPlugin) {
-    description = 'Test custom plugin transformation'
+task transform(type: com.github.jyjeanne.DitaOtTask, dependsOn: installMyPlugin) {
+    description = 'Transform the test content with the custom plugin'
     group = 'Plugin Development'
 
-    ditaOt ditaOtDir
+    inputs.file(layout.buildDirectory.file('plugin/my-custom-plugin.zip')) // re-run when the plugin changes
+    ditaOt ditaOtHome.get().asFile
     input file('test-content/test.ditamap')
     output 'build/test-output'
     transtype 'my-custom-html'  // Your plugin's transtype
@@ -91,7 +168,7 @@ task testMyPlugin(type: com.github.jyjeanne.DitaOtTask, dependsOn: installMyPlug
 task dev {
     description = 'Quick development cycle: install plugin and test'
     group = 'Plugin Development'
-    dependsOn testMyPlugin
+    dependsOn transform
 }
 
 // ============================================================================
@@ -102,7 +179,7 @@ task listPlugins(type: Exec, dependsOn: downloadDitaOt) {
     description = 'List installed DITA-OT plugins'
     group = 'Plugin Development'
 
-    workingDir ditaOtDir.get().asFile
+    workingDir ditaOtHome.get().asFile
 
     def isWindows = System.getProperty('os.name').toLowerCase().contains('windows')
     def ditaCmd = isWindows ? 'bin/dita.bat' : 'bin/dita'
@@ -124,5 +201,8 @@ task cleanAll(type: Delete) {
 // ============================================================================
 // Default Task
 // ============================================================================
+
+tasks.named('check') { dependsOn 'verifyPluginVersion' }
+tasks.named('assemble') { dependsOn 'packagePlugin', 'checksumPlugin' }
 
 defaultTasks 'dev'

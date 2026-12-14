@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Ant targets for the my-custom-html transtype.
+  The transtype extends html5, so the target reuses the html5 build (dita2html5).
+  DITA-OT loads every build_*.xml file registered with ant.import in plugin.xml.
+  The CSS options are Ant properties, as in the DITA-OT html5 samples.
+-->
+<project name="dita2my-custom-html" default="dita2my-custom-html">
+
+    <target name="dita2my-custom-html" depends="dita2my-custom-html.init, dita2html5"/>
+
+    <target name="dita2my-custom-html.init">
+        <property name="args.cssroot" location="${dita.plugin.com.example.my-custom-plugin.dir}/css"/>
+        <property name="args.css" value="custom-style.css"/>
+        <property name="args.copycss" value="yes"/>
+        <property name="args.csspath" value="css"/>
+    </target>
+
+</project>
