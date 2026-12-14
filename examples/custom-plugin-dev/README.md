@@ -69,7 +69,7 @@ custom-plugin-dev/
 | `downloadDitaOt` | Download DITA-OT from GitHub releases |
 | `extractDitaOt` | Extract DITA-OT zip archive |
 | `installMyPlugin` | Install your plugin into DITA-OT |
-| `testMyPlugin` | Run test transformation |
+| `transform` | Transform the test content with the plugin |
 | `dev` | Full development cycle |
 | `listPlugins` | List installed plugins |
 | `cleanAll` | Clean all build outputs |
@@ -97,7 +97,7 @@ Edit `src/my-custom-plugin/plugin.xml`:
 ### 3. Update build.gradle
 
 ```groovy
-task testMyPlugin(type: com.github.jyjeanne.DitaOtTask, dependsOn: installMyPlugin) {
+task transform(type: com.github.jyjeanne.DitaOtTask, dependsOn: installMyPlugin) {
     transtype 'your-transtype'  // Match your plugin's transtype
     ...
 }

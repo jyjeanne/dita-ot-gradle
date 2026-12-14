@@ -240,7 +240,7 @@ tasks.register('installMyPlugin', com.github.jyjeanne.DitaOtInstallPluginTask) {
 // Test Your Plugin
 // ============================================================================
 
-tasks.register('testMyPlugin', com.github.jyjeanne.DitaOtTask) {
+tasks.register('transform', com.github.jyjeanne.DitaOtTask) {
     description = 'Test custom plugin transformation'
     group = 'Plugin Development'
 
@@ -263,7 +263,7 @@ tasks.register('testMyPlugin', com.github.jyjeanne.DitaOtTask) {
 task dev {
     description = 'Quick development cycle: install plugin and test'
     group = 'Plugin Development'
-    dependsOn testMyPlugin
+    dependsOn transform
 }
 
 // Run with: ./gradlew dev --continuous
