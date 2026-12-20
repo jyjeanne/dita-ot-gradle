@@ -6,6 +6,15 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Documentation
 - Added `llms.txt` at the repository root ([llmstxt.org](https://llmstxt.org/) format): a summary of the plugin and links to the docs, examples and sources for AI assistants and LLM tools.
+- Added `docs/PLUGIN_LIFECYCLE.md`: the full life cycle of a DITA-OT plugin with the plugin templates (set up, develop, test, release, publish to the DITA-OT plugin registry, maintain).
+
+### Examples
+- Plugin templates (`custom-plugin-dev`, `custom-plugin-dev-kotlin`) cover the whole life cycle:
+  - `check` now also runs `checkLinks` (`DitaLinkCheckTask`), `validateContent` (`DitaOtValidateTask`) and `verifyOutput` (the output must contain the plugin's CSS link, theme class and header).
+  - `assemble` now also writes `registryEntry`: the DITA-OT plugin registry entry (`name`, `vers`, `deps`, `url`, `cksum`), from `plugin.xml`, the SHA-256 and the new `pluginDownloadUrl` and `ditaOtRequirement` properties.
+  - The plugin version is the standard `<plugin version="...">` attribute; `verifyPluginVersion` still reads the older `package.version` feature.
+- Fixed in the templates' sample plugin: the XSLT override used modes DITA-OT never applies, so the theme class and header were missing from the output; the theme class now uses the `addAttributesToBody` hook and the header uses `args.hdr`. The note styles now match DITA-OT's `note` classes.
+- Fixed `listPlugins` on Windows (it could not start `bin/dita.bat`): it now reads the installed plugins' `plugin.xml` files and shows their versions.
 
 ## 2.8.8 - 2026-11-17
 
