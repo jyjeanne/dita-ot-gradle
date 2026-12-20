@@ -2,31 +2,35 @@
 <!--
   Custom HTML5 XSLT Overrides
 
-  This stylesheet extends the default html5 processing with custom enhancements.
-  Add your custom templates here to modify the HTML output.
+  Registered with <feature extension="dita.xsl.html5"/> in plugin.xml, so DITA-OT imports
+  it after its own html5 stylesheets: templates here take precedence.
+
+  Override only the hooks DITA-OT provides for customization (see
+  plugins/org.dita.html5/xsl/topic.xsl and cover.xsl in your DITA-OT). Do not copy core templates.
 -->
 <xsl:stylesheet xmlns:xsl="http://www.w3.org/1999/XSL/Transform"
                 xmlns:xs="http://www.w3.org/2001/XMLSchema"
-                xmlns:dita-ot="http://dita-ot.sourceforge.net/ns/201007/dita-ot"
                 version="2.0"
-                exclude-result-prefixes="xs dita-ot">
+                exclude-result-prefixes="xs">
 
-  <!-- Add custom class to body element -->
-  <xsl:template match="*" mode="addBodyClass">
-    <xsl:param name="class" select="''" as="xs:string"/>
-    <xsl:value-of select="concat($class, ' my-custom-theme')"/>
-  </xsl:template>
+  <!-- args.html5.toc.class: DITA-OT passes it to the TOC page (cover.xsl) as OUTPUTCLASS -->
+  <xsl:param name="OUTPUTCLASS" as="xs:string?"/>
 
-  <!-- Custom note styling -->
-  <xsl:template match="*[contains(@class, ' topic/note ')]" mode="note-class">
-    <xsl:text>custom-note</xsl:text>
-  </xsl:template>
-
-  <!-- Add custom header content -->
-  <xsl:template name="custom-header">
-    <div class="custom-header">
-      <p>Generated with My Custom Plugin</p>
-    </div>
+  <!--
+    Add the theme class to <body>. "addAttributesToBody" is DITA-OT's hook for extra
+    <body> attributes. It runs after DITA-OT wrote its own class, and setting "class"
+    again replaces it, so rebuild the classes DITA-OT computes and append ours:
+    - topic pages (topic.xsl): the topic's @outputclass;
+    - the TOC page (cover.xsl): the map's @outputclass and args.html5.toc.class.
+    custom-style.css styles body.my-custom-theme.
+  -->
+  <xsl:template match="*" mode="addAttributesToBody">
+    <xsl:variable name="dita-ot-classes" as="xs:string*" select="
+        tokenize(@outputclass, '\s+'),
+        tokenize(self::dita/*[contains(@class, ' topic/topic ')][1]/@outputclass, '\s+'),
+        if (contains(@class, ' map/map ')) then tokenize($OUTPUTCLASS, '\s+') else ()"/>
+    <xsl:attribute name="class"
+                   select="string-join(distinct-values(($dita-ot-classes[normalize-space()], 'my-custom-theme')), ' ')"/>
   </xsl:template>
 
 </xsl:stylesheet>

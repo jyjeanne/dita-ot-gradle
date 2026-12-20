@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Running header added to every page through args.hdr (set in build_my-custom-html.xml). -->
+<div class="custom-header">
+  <p>Generated with My Custom Plugin</p>
+</div>

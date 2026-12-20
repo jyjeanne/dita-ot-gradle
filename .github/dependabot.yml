@@ -36,6 +36,7 @@ updates:
       - "/examples/ci-cd-publishing"
       - "/examples/configuration-cache"
       - "/examples/custom-plugin-dev"
+      - "/examples/custom-plugin-dev-kotlin"
       - "/examples/gradle-plugin-self-documentation"
       - "/examples/multi-language"
       - "/examples/plugin-test"

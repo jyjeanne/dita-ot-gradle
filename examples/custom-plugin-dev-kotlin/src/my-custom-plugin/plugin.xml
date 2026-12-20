@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-model href="https://www.dita-ot.org/rng/plugin.rnc" type="application/relax-ng-compact-syntax"?>
+<!--
+  Sample DITA-OT Plugin
+
+  This is a minimal custom plugin that extends html5 output with custom styling.
+  Use this as a starting point for your own plugin development.
+
+  Plugin ID: com.example.my-custom-plugin
+  Transtype: my-custom-html
+-->
+<!--
+  version: the plugin version, as DITA-OT's own plugins declare it (<plugin version="...">).
+  Keep it equal to "version" in gradle.properties: verifyPluginVersion checks it, and
+  registryEntry publishes it as the registry "vers".
+-->
+<plugin id="com.example.my-custom-plugin" version="1.0.0">
+  <require plugin="org.dita.html5"/>
+
+  <!-- Register custom transtype -->
+  <transtype name="my-custom-html" extends="html5" desc="Custom HTML5 output with enhanced styling">
+    <param name="args.css" desc="Custom CSS file" type="file"/>
+    <param name="args.copycss" desc="Copy CSS to output" type="enum">
+      <val>yes</val>
+      <val default="true">no</val>
+    </param>
+  </transtype>
+
+  <!-- Ant target for the transtype (dita2my-custom-html) -->
+  <feature extension="ant.import" file="build_my-custom-html.xml"/>
+
+  <!-- Custom XSLT override -->
+  <feature extension="dita.xsl.html5" file="xsl/custom-html5.xsl"/>
+
+  <!-- Custom CSS and running header: Ant properties in build_my-custom-html.xml -->
+</plugin>

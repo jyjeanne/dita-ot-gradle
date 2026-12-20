@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/logo.png" alt="DITA-OT Gradle logo" width="420">
+</p>
+
 # DITA-OT Gradle Plugin
 
 [![CI/CD](https://github.com/jyjeanne/dita-ot-gradle/actions/workflows/ci.yml/badge.svg)](https://github.com/jyjeanne/dita-ot-gradle/actions/workflows/ci.yml)
@@ -174,7 +178,7 @@ tasks.register('installPlugin', com.github.jyjeanne.DitaOtInstallPluginTask) {
 
 **Scenario**: You're developing a new DITA-OT plugin and need a fast iteration workflow with automatic testing.
 
-The [`examples/custom-plugin-dev`](examples/custom-plugin-dev) project provides a complete plugin development environment:
+The [`examples/custom-plugin-dev`](examples/custom-plugin-dev) project (Kotlin DSL version: [`examples/custom-plugin-dev-kotlin`](examples/custom-plugin-dev-kotlin)) provides a complete plugin development environment. Beyond the development loop below, `./gradlew check` validates the content and verifies the output, and `./gradlew assemble` builds the release ZIP, its SHA-256 and the DITA-OT plugin registry entry. The [plugin life cycle guide](docs/PLUGIN_LIFECYCLE.md) covers every step, from setup to publishing and maintenance.
 
 ```bash
 cd examples/custom-plugin-dev
@@ -240,7 +244,7 @@ tasks.register('installMyPlugin', com.github.jyjeanne.DitaOtInstallPluginTask) {
 // Test Your Plugin
 // ============================================================================
 
-tasks.register('testMyPlugin', com.github.jyjeanne.DitaOtTask) {
+tasks.register('transform', com.github.jyjeanne.DitaOtTask) {
     description = 'Test custom plugin transformation'
     group = 'Plugin Development'
 
@@ -263,7 +267,7 @@ tasks.register('testMyPlugin', com.github.jyjeanne.DitaOtTask) {
 task dev {
     description = 'Quick development cycle: install plugin and test'
     group = 'Plugin Development'
-    dependsOn testMyPlugin
+    dependsOn transform
 }
 
 // Run with: ./gradlew dev --continuous
@@ -1022,6 +1026,7 @@ Windows "long path support" and `\\?\` paths do not help here: they do not raise
 | [Best Practices](docs/BEST_PRACTICES.md) | Performance and CI/CD tips |
 | [Architecture](docs/ARCHITECTURE.md) | Plugin internals explained |
 | [Roadmap](docs/ROADMAP.md) | Planned features and improvements |
+| [Plugin Life Cycle](docs/PLUGIN_LIFECYCLE.md) | Develop, test, release, publish and maintain a DITA-OT plugin with the plugin templates |
 | [llms.txt](llms.txt) | Index of this documentation for AI assistants and LLM tools ([llmstxt.org](https://llmstxt.org/) format) |
 
 ---

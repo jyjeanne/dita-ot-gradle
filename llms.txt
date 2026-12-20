@@ -22,6 +22,7 @@ Key facts for writing build scripts with this plugin:
 - [Troubleshooting guide](https://raw.githubusercontent.com/jyjeanne/dita-ot-gradle/main/docs/TROUBLESHOOTING.md): Common errors and their fixes, including Windows path issues
 - [Migration guide](https://raw.githubusercontent.com/jyjeanne/dita-ot-gradle/main/docs/MIGRATION_GUIDE.md): Moving from `com.github.eerohele.dita-ot-gradle` to this plugin
 - [Best practices](https://raw.githubusercontent.com/jyjeanne/dita-ot-gradle/main/docs/BEST_PRACTICES.md): Performance, project layout and CI/CD recommendations
+- [DITA-OT plugin life cycle](https://raw.githubusercontent.com/jyjeanne/dita-ot-gradle/main/docs/PLUGIN_LIFECYCLE.md): Developing, testing, releasing (ZIP, SHA-256, registry entry), publishing to the DITA-OT plugin registry and maintaining a DITA-OT plugin with the plugin templates
 - [Changelog](https://raw.githubusercontent.com/jyjeanne/dita-ot-gradle/main/docs/CHANGELOG.md): Release notes for 2.8.7 and later, and for 2.3.2 and earlier (2.4.0 to 2.8.6 are listed in the roadmap)
 
 ## Examples
@@ -32,7 +33,8 @@ Key facts for writing build scripts with this plugin:
 - [CI/CD publishing example](https://raw.githubusercontent.com/jyjeanne/dita-ot-gradle/main/examples/ci-cd-publishing/build.gradle.kts): HTML5 and PDF builds with a DITAVAL filter and a version chosen with `-PditaOtVersion`
 - [CI/CD GitHub Actions workflow](https://raw.githubusercontent.com/jyjeanne/dita-ot-gradle/main/examples/ci-cd-publishing/.github/workflows/docs.yml): Building documentation for several DITA-OT versions and deploying it to GitHub Pages
 - [Plugin testing example](https://raw.githubusercontent.com/jyjeanne/dita-ot-gradle/main/examples/plugin-test/README.md): Test a DITA-OT plugin from the registry against different DITA-OT versions
-- [Custom plugin development example](https://raw.githubusercontent.com/jyjeanne/dita-ot-gradle/main/examples/custom-plugin-dev/README.md): Develop a custom DITA-OT plugin with a fast, continuous rebuild loop
+- [Custom plugin development template](https://raw.githubusercontent.com/jyjeanne/dita-ot-gradle/main/examples/custom-plugin-dev/README.md): Develop, check (validation, links, output) and release a custom DITA-OT plugin (Groovy DSL)
+- [Custom plugin development template, Kotlin DSL](https://raw.githubusercontent.com/jyjeanne/dita-ot-gradle/main/examples/custom-plugin-dev-kotlin/README.md): The same template with a `build.gradle.kts`
 - [Multi-language example](https://raw.githubusercontent.com/jyjeanne/dita-ot-gradle/main/examples/multi-language/README.md): Parallel builds of localized DITA sources
 - [Version documentation example](https://raw.githubusercontent.com/jyjeanne/dita-ot-gradle/main/examples/version-docs/README.md): One source, several product versions with DITA profiling and DITAVAL
 - [Multiple outputs example](https://raw.githubusercontent.com/jyjeanne/dita-ot-gradle/main/examples/multi-task/build.gradle.kts): Several `DitaOtTask` tasks with different transtypes and DITAVAL filters
