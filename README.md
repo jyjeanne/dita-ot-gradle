@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/logo.png" alt="DITA-OT Gradle logo" width="420">
+</p>
+
 # DITA-OT Gradle Plugin
 
 [![CI/CD](https://github.com/jyjeanne/dita-ot-gradle/actions/workflows/ci.yml/badge.svg)](https://github.com/jyjeanne/dita-ot-gradle/actions/workflows/ci.yml)
