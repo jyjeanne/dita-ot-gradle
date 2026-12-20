@@ -2,6 +2,8 @@
 
 Kotlin DSL version of [`examples/custom-plugin-dev`](../custom-plugin-dev). It uses the same plugin source, test content and tasks, written in `build.gradle.kts`.
 
+The whole life cycle (set up, develop, test, release, publish, maintain) is described in the [plugin life cycle guide](../../docs/PLUGIN_LIFECYCLE.md).
+
 ## Quick Start
 
 ```bash
@@ -10,6 +12,12 @@ Kotlin DSL version of [`examples/custom-plugin-dev`](../custom-plugin-dev). It u
 
 # Auto-rebuild when files change
 ./gradlew dev --continuous
+
+# Check everything: version, links, content, output
+./gradlew check
+
+# Build the release files: ZIP, SHA-256, registry entry
+./gradlew assemble
 ```
 
 On Windows, use `gradlew.bat` instead of `./gradlew`.
@@ -20,12 +28,14 @@ On Windows, use `gradlew.bat` instead of `./gradlew`.
 custom-plugin-dev-kotlin/
 ├── build.gradle.kts                # Gradle build configuration (Kotlin DSL)
 ├── settings.gradle.kts             # Project name
-├── gradle.properties               # DITA-OT version and configuration cache
+├── gradle.properties               # DITA-OT version, plugin version, publishing settings
 ├── src/
 │   └── my-custom-plugin/           # Your plugin source (same as the Groovy example)
-│       ├── plugin.xml              # Plugin descriptor
+│       ├── plugin.xml              # Plugin descriptor (id, version, transtype)
+│       ├── build_my-custom-html.xml # Ant target: CSS and header parameters
 │       ├── css/custom-style.css    # Custom styles
-│       └── xsl/custom-html5.xsl    # XSLT overrides
+│       ├── resource/header.xml     # Running header (args.hdr)
+│       └── xsl/custom-html5.xsl    # XSLT override
 └── test-content/                   # Test DITA content
     ├── test.ditamap
     └── topics/
@@ -36,19 +46,34 @@ custom-plugin-dev-kotlin/
 | Task | Description |
 |------|-------------|
 | `downloadDitaOt` | Download DITA-OT from GitHub releases |
-| `installMyPlugin` | Install your plugin into DITA-OT |
+| `packagePlugin` | Package the plugin as a ZIP file |
+| `installMyPlugin` | Install your plugin (the ZIP) into DITA-OT |
 | `transform` | Transform the test content with the plugin |
 | `dev` | Full development cycle (install, then transform) |
-| `listPlugins` | List installed DITA-OT plugins |
-| `cleanAll` | Clean all build outputs |
+| `verifyPluginVersion` | Check that `plugin.xml` declares the project version |
+| `checkLinks` | Check the links in the test content |
+| `validateContent` | Validate the test content with DITA-OT |
+| `verifyOutput` | Check that the output shows the plugin's CSS, theme class and header |
+| `check` | Run the four checks above |
+| `checksumPlugin` | Write the SHA-256 of the plugin ZIP |
+| `registryEntry` | Write the DITA-OT plugin registry entry |
+| `assemble` | Build the ZIP, the checksum and the registry entry |
+| `listPlugins` | List installed DITA-OT plugins and their versions |
+| `cleanAll` | Clean all build outputs, including the downloaded DITA-OT |
 
 ## Customizing for Your Plugin
 
-1. Set the plugin ID and transtype in `src/my-custom-plugin/plugin.xml`.
-2. Set `transtype(...)` in the `transform` task of `build.gradle.kts` to match.
-3. Run `./gradlew dev`.
+1. Set the plugin ID and version in `src/my-custom-plugin/plugin.xml` (`<plugin id="..." version="...">`), and the same version in `gradle.properties`.
+2. Replace `com.example.my-custom-plugin` in the `${dita.plugin.<id>.dir}` properties of `build_my-custom-html.xml`.
+3. Set the transtype in `plugin.xml`, in the `dita2<transtype>` Ant target, and in `transtype(...)` of the `transform` task.
+4. Set `verifyOutput` (`pages` and `expectedText`) to your plugin's visible effects.
+5. Run `./gradlew check`.
 
-Change the DITA-OT version with `-PditaOtVersion=<version>` or in `gradle.properties`.
+Change the DITA-OT version with `-PditaOtVersion=<version>` or in `gradle.properties`. The full list of what to rename, and how to bring an existing plugin into the template, is in the [plugin life cycle guide](../../docs/PLUGIN_LIFECYCLE.md#stage-2-develop).
+
+## Release
+
+Set the new version in `gradle.properties` and `plugin.xml`, set `pluginDownloadUrl` and `ditaOtRequirement` in `gradle.properties`, then run `./gradlew check assemble`. `build/plugin/` then holds the ZIP, its SHA-256 and `registry-entry.json` for the [DITA-OT plugin registry](https://github.com/dita-ot/registry). The publishing steps are in the [plugin life cycle guide](../../docs/PLUGIN_LIFECYCLE.md#stage-5-publish).
 
 ## Automate with CI
 
@@ -110,9 +135,15 @@ Save as `.gitlab-ci.yml`:
 ```yaml
 image: eclipse-temurin:17-jdk
 
+stages:
+  - build
+  - package
+
 variables:
   DITA_OT_VERSION: "4.4.2"   # add each DITA-OT version you support
-  HOME: "$CI_PROJECT_DIR/.home"   # the plugin caches DITA-OT under ~/.dita-ot
+  # The plugin caches DITA-OT under <user.home>/.dita-ot. Setting HOME does not move
+  # user.home on Linux (Java reads it from the user account), so set it for the JVM.
+  JAVA_TOOL_OPTIONS: "-Duser.home=$CI_PROJECT_DIR/.home"
 
 cache:
   paths:
@@ -142,6 +173,6 @@ package:
 
 Notes:
 - `./gradlew` must be executable in the repository. On Windows, run `git update-index --chmod=+x gradlew` once and commit. The `chmod` lines in the GitLab example cover the other case.
-- The cache stores DITA-OT's download cache (`~/.dita-ot/cache`). GitLab caches only folders inside the project, so the example sets `HOME` to a project folder. On GitHub, the cache path is `~/.dita-ot/cache` directly.
+- The cache stores DITA-OT's download cache (`~/.dita-ot/cache`). GitLab caches only folders inside the project, so the example points the JVM's `user.home` to a project folder with `JAVA_TOOL_OPTIONS` (setting `HOME` is not enough: on Linux, Java reads the home folder from the user account). On GitHub, the cache path is `~/.dita-ot/cache` directly.
 - Only 4.4.2 is tested in these examples. Add a version to the matrix or variable only after `./gradlew transform -PditaOtVersion=<version>` passes locally.
-- `check` runs `verifyPluginVersion`, so a mismatch between `plugin.xml` and `gradle.properties` fails the job before the transformation starts.
+- `check` runs `verifyPluginVersion`, `checkLinks`, `validateContent` and `verifyOutput` (which runs `transform`), so the job fails when the versions differ, the content is invalid, or the output lacks the plugin's customizations.

@@ -4,9 +4,11 @@ Guidance for AI coding agents working on this DITA-OT plugin template (Kotlin DS
 
 ## What this project is
 
-A minimal DITA-OT plugin, `com.example.my-custom-plugin`, that adds the transtype `my-custom-html` (extends `html5`), with a custom XSLT override and custom CSS. The Gradle build (`build.gradle.kts`) downloads DITA-OT, packages the plugin as a ZIP, installs it, and transforms the test content with it.
+A minimal DITA-OT plugin, `com.example.my-custom-plugin`, that adds the transtype `my-custom-html` (extends `html5`), with a custom XSLT override, custom CSS and a running header. The Gradle build (`build.gradle.kts`) downloads DITA-OT, packages the plugin as a ZIP, installs it, transforms the test content with it, checks the result, and builds the release files (ZIP, SHA-256, plugin registry entry).
 
 The plugin itself never depends on Gradle. Only `build.gradle.kts` does. It is the Kotlin DSL version of `examples/custom-plugin-dev`, with the same tasks and plugin source.
+
+The full life cycle (set up, develop, test, release, publish, maintain) is described in `docs/PLUGIN_LIFECYCLE.md` of the dita-ot-gradle repository.
 
 ## Layout
 
@@ -14,13 +16,14 @@ The plugin itself never depends on Gradle. Only `build.gradle.kts` does. It is t
 custom-plugin-dev-kotlin/
 ├── build.gradle.kts              Gradle build (Kotlin DSL): all tasks
 ├── settings.gradle.kts           Project name
-├── gradle.properties             ditaOtVersion=4.4.2, configuration cache on
+├── gradle.properties             ditaOtVersion, plugin version, publishing settings, configuration cache
 ├── gradlew, gradlew.bat          Gradle wrapper (use gradlew.bat on Windows)
 ├── src/my-custom-plugin/         THE PLUGIN SOURCE (what users install)
-│   ├── plugin.xml                plugin id, transtype, ant.import, XSLT override
-│   ├── build_my-custom-html.xml  Ant target dita2my-custom-html, CSS properties
-│   ├── xsl/custom-html5.xsl      XSLT override
-│   └── css/custom-style.css      copied to the output
+│   ├── plugin.xml                plugin id and version, transtype, ant.import, XSLT override
+│   ├── build_my-custom-html.xml  Ant target dita2my-custom-html, CSS and header properties
+│   ├── xsl/custom-html5.xsl      XSLT override (theme class on <body>)
+│   ├── css/custom-style.css      copied to the output
+│   └── resource/header.xml       running header (args.hdr)
 ├── test-content/                 DITA test content (not part of the plugin)
 │   ├── test.ditamap
 │   └── topics/
@@ -36,11 +39,15 @@ custom-plugin-dev-kotlin/
 | `./gradlew transform` | Transforms `test-content/test.ditamap` to `my-custom-html` in `build/test-output/`. |
 | `./gradlew installMyPlugin` | Installs `build/plugin/my-custom-plugin.zip` into DITA-OT (force reinstall). |
 | `./gradlew packagePlugin` | Zips `src/my-custom-plugin` into `build/plugin/my-custom-plugin.zip`. |
-| `./gradlew verifyPluginVersion` | Checks that `plugin.xml` (`package.version`) matches `version` in `gradle.properties`. Part of `check`. |
+| `./gradlew verifyPluginVersion` | Checks that `plugin.xml` (`<plugin version="...">`, or the older `package.version` feature) matches `version` in `gradle.properties`. Part of `check`. |
+| `./gradlew checkLinks` | Checks the links in the test content. Part of `check`. |
+| `./gradlew validateContent` | Validates the test content with DITA-OT, plugin installed. Part of `check`. |
+| `./gradlew verifyOutput` | Checks that the topic pages contain the CSS link, the `my-custom-theme` class and the header. Part of `check`. |
 | `./gradlew checksumPlugin` | Writes the SHA-256 of the ZIP to `build/plugin/my-custom-plugin.zip.sha256`. Part of `assemble`. |
-| `./gradlew check` / `assemble` | Lifecycle tasks from the `base` plugin. `check` runs `verifyPluginVersion`; `assemble` runs `packagePlugin` and `checksumPlugin`. |
+| `./gradlew registryEntry` | Writes the DITA-OT plugin registry entry to `build/plugin/registry-entry.json`, from `plugin.xml`, the checksum, `pluginDownloadUrl` and `ditaOtRequirement`. Part of `assemble`. |
+| `./gradlew check` / `assemble` | Lifecycle tasks from the `base` plugin. `check` runs the four checks above; `assemble` runs `packagePlugin`, `checksumPlugin` and `registryEntry`. |
 | `./gradlew downloadDitaOt` | Downloads and extracts DITA-OT into `build/dita-ot/dita-ot-<version>`. |
-| `./gradlew listPlugins` | Lists the plugins installed in that DITA-OT. |
+| `./gradlew listPlugins` | Lists the plugins installed in that DITA-OT, with versions; marks this one. Reads `plugins/*/plugin.xml`, no `dita` command. |
 | `./gradlew cleanAll` | Deletes `build/`, including the downloaded DITA-OT. |
 
 Useful flags:
@@ -51,8 +58,9 @@ Useful flags:
 ## Workflow for a change
 
 1. Edit files under `src/my-custom-plugin/` (or the test content in `test-content/`).
-2. Run `./gradlew dev` (`gradlew.bat dev` on Windows).
-3. Inspect `build/test-output/`. `index.html` links `css/custom-style.css` when the CSS settings are correct.
+2. Run `./gradlew dev` (`gradlew.bat dev` on Windows) while iterating.
+3. Run `./gradlew check`. It must pass: it checks the version, the links, the content and the output.
+4. If the change adds a visible effect, add it to `verifyOutput` (`pages` and `expectedText`).
 
 The first run downloads DITA-OT and takes several minutes. Later runs reuse it.
 
@@ -61,9 +69,11 @@ The first run downloads DITA-OT and takes several minutes. Later runs reuse it.
 - **Never edit `build/`.** It is generated.
 - **Transtype name must match in three places:** the `transtype name=` in `plugin.xml`, the `transtype(...)` argument in the `transform` task, and the `dita2<transtype>` target in `build_<transtype>.xml`.
 - **Every new Ant file must be registered.** A `build_*.xml` file is loaded only when `plugin.xml` contains `<feature extension="ant.import" file="..."/>`. Without it, DITA-OT fails with `Target "dita2..." does not exist`.
-- **CSS options are Ant properties** in `build_my-custom-html.xml` (`args.cssroot`, `args.css`, `args.copycss`, `args.csspath`). Do not move them into `dita.conductor.html5.param` in `plugin.xml`. They were not applied there.
+- **CSS options and the header are Ant properties** in `build_my-custom-html.xml` (`args.cssroot`, `args.css`, `args.copycss`, `args.csspath`, `args.hdr`). Do not move them into `dita.conductor.html5.param` in `plugin.xml`. They were not applied there.
 - **Override as little as possible.** Use extension points and parameters. Do not copy DITA-OT core stylesheets.
-- **Keep the script value named `ditaOtHome`, not `ditaOtDir`.** Inside a `tasks.register<...>` block, `ditaOtDir` is the task's own property, so a script value with that name is shadowed.
+- **Override only XSLT hooks that DITA-OT calls**, such as `mode="addAttributesToBody"` (see `plugins/org.dita.html5/xsl/topic.xsl` in the DITA-OT folder). A template in a mode DITA-OT never applies is ignored without an error; `verifyOutput` catches it. The `gen-user-header` hook is deprecated since DITA-OT 3.7: use `args.hdr`.
+- **The version lives in two places:** `version` in `gradle.properties` and `<plugin version="...">` in `plugin.xml`. Change both; `verifyPluginVersion` fails otherwise.
+- **Keep the script value named `ditaOtHome`, not `ditaOtDir`.** Inside a `tasks.register<...>` block, `ditaOtDir` is the task's own property, so a script value with that name is shadowed. The same goes for any script value named like a task property, such as `descriptor`: this is why the plugin.xml value is called `pluginDescriptor`.
 - **`transform` must keep its ZIP input** (`inputs.file(pluginZip)`). Without it, Gradle reports the task up to date after a plugin edit and the output is stale.
 - **Install the plugin from the ZIP, not from the folder.** DITA-OT fails to expand a folder.
 
@@ -82,12 +92,12 @@ The first run downloads DITA-OT and takes several minutes. Later runs reuse it.
 
 ## What this template does not include
 
-There are no tasks for validating content (`DitaOtValidateTask`), checking links (`DitaLinkCheckTask`), verifying output, or a DITA-OT version matrix in CI. Add them to `build.gradle.kts` if the task needs them. Do not describe them as existing.
+Publishing is manual: creating the GitHub release and the pull request to the DITA-OT plugin registry (`dita-ot/registry`). The CI version matrix exists only as samples in `README.md`. Do not describe these as automated.
 
 ## Verifying a change
 
-- `./gradlew dev` must finish with `BUILD SUCCESSFUL` and produce `build/test-output/index.html`.
-- Check that `build/test-output/css/custom-style.css` exists and is linked from `index.html`.
+- `./gradlew check` must finish with `BUILD SUCCESSFUL`. `verifyOutput` checks the CSS link, the theme class and the header in the topic pages, so a manual look at the output is not needed for those.
+- For a release, also run `./gradlew assemble` and read `build/plugin/registry-entry.json`.
 - If you changed the Gradle script, first run `./gradlew tasks --group "Plugin Development"`, which configures the build without downloading DITA-OT.
 
 ## Git

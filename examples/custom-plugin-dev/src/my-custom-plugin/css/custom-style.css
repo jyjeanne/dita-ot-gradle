@@ -28,7 +28,7 @@ h1 {
 }
 
 /* Custom note styling */
-.custom-note {
+.note {
   background: #f8f9fa;
   border-left: 4px solid #3498db;
   padding: 1rem;
@@ -36,12 +36,12 @@ h1 {
   border-radius: 0 4px 4px 0;
 }
 
-.custom-note.note_warning {
+.note.note_warning {
   border-left-color: #f39c12;
   background: #fef9e7;
 }
 
-.custom-note.note_danger {
+.note.note_danger {
   border-left-color: #e74c3c;
   background: #fdedec;
 }

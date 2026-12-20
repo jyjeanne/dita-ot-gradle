@@ -9,11 +9,13 @@
   Plugin ID: com.example.my-custom-plugin
   Transtype: my-custom-html
 -->
-<plugin id="com.example.my-custom-plugin">
+<!--
+  version: the plugin version, as DITA-OT's own plugins declare it (<plugin version="...">).
+  Keep it equal to "version" in gradle.properties: verifyPluginVersion checks it, and
+  registryEntry publishes it as the registry "vers".
+-->
+<plugin id="com.example.my-custom-plugin" version="1.0.0">
   <require plugin="org.dita.html5"/>
-
-  <!-- Plugin metadata -->
-  <feature extension="package.version" value="1.0.0"/>
 
   <!-- Register custom transtype -->
   <transtype name="my-custom-html" extends="html5" desc="Custom HTML5 output with enhanced styling">
@@ -30,5 +32,5 @@
   <!-- Custom XSLT override -->
   <feature extension="dita.xsl.html5" file="xsl/custom-html5.xsl"/>
 
-  <!-- Custom CSS: set in build_my-custom-html.xml -->
+  <!-- Custom CSS and running header: Ant properties in build_my-custom-html.xml -->
 </plugin>
