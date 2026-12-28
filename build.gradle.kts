@@ -41,9 +41,9 @@ dependencies {
     implementation("commons-io:commons-io:2.22.0")
 
     // Kotlin tests (Kotest)
-    testImplementation("io.kotest:kotest-runner-junit5:6.2.7")
-    testImplementation("io.kotest:kotest-assertions-core:6.2.7")
-    testImplementation("io.kotest:kotest-property:6.2.7")
+    testImplementation("io.kotest:kotest-runner-junit5:6.3.0")
+    testImplementation("io.kotest:kotest-assertions-core:6.3.0")
+    testImplementation("io.kotest:kotest-property:6.3.0")
 
     // For jsoup (HTML parsing in tests)
     testImplementation("org.jsoup:jsoup:1.24.1")
